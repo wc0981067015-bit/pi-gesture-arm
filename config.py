@@ -85,7 +85,7 @@ SERVOS = [
         "id": 3,
         "port": 3,  # 舊程式清單第 3 個接口
         "name": "腕部俯仰 (Wrist Pitch)",
-        "min_angle": 15.0,
+        "min_angle": 0.0,  # 舊程式 armpiInit 原點脈寬 508us，約 0.7 度
         "max_angle": 165.0,
         "home_angle": 90.0,  # GPIO 20 對應舊程式初始脈寬 1500us
         "invert": False,
@@ -109,6 +109,12 @@ SERVOS = [
         "invert": False,
     },
 ]
+
+# 回到原點姿勢（邏輯軸：底座、肩部、肘部、腕部俯仰、腕部旋轉、夾爪）。
+# 依舊程式 ArmPiControl 的 armpiInit 脈寬（舊清單順序）
+# [1500, 1500, 508, 751, 1219, 1500]us 換算；外觀為肘部彎曲、夾爪朝前，
+# 不是 SERVOS.home_angle 的舵機中立直立姿勢。follow 範圍仍以中立姿勢為中心。
+HOME_POSE_ANGLES = [90.0, 64.7, 22.6, 0.7, 90.0, 90.0]
 
 # 平滑移動限制：每次更新最大變化角度 (度/步) 與更新週期 (秒)
 CONTROL_LOOP_INTERVAL = 0.03  # 約 33 Hz

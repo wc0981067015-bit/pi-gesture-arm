@@ -60,3 +60,9 @@ def test_follow_extremes_stay_inside_safe_ranges():
 def test_gpio_pins_and_home_match_measured_hardware():
     assert [config.GPIO_SERVO_PINS[i] for i in range(6)] == [13, 19, 21, 20, 16, 12]
     assert [s["home_angle"] for s in config.SERVOS] == [90.0, 88.2, 91.8, 90.0, 90.0, 90.0]
+
+
+def test_home_pose_matches_legacy_armpi_init():
+    assert config.HOME_POSE_ANGLES == [90.0, 64.7, 22.6, 0.7, 90.0, 90.0]
+    for angle, spec in zip(config.HOME_POSE_ANGLES, config.SERVOS):
+        assert spec["min_angle"] <= angle <= spec["max_angle"]

@@ -305,8 +305,10 @@ class ArmController:
         with self._lock:
             if self._estopped:
                 return
+            home_pose = getattr(config, "HOME_POSE_ANGLES", None)
             for idx, spec in enumerate(self._specs):
-                self._target_angles[idx] = float(spec["home_angle"])
+                angle = home_pose[idx] if home_pose else spec["home_angle"]
+                self._target_angles[idx] = self._clamp_angle(idx, float(angle))
 
     def estop(self) -> None:
         with self._lock:
