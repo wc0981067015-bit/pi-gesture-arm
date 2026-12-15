@@ -57,7 +57,7 @@ class VisionArmSystem:
         with self._lock:
             if new_mode != self._mode:
                 self._mode = new_mode
-                self.recognizer.reset_tracking()
+                self.recognizer.reset_tracking(self.arm.current_angles)
                 logger.info("切換控制模式 -> %s", new_mode)
             return self._mode
 

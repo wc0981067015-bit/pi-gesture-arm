@@ -73,9 +73,12 @@ class GestureRecognizer:
         except Exception as exc:
             logger.warning("MediaPipe 初始化失敗 (%s)，請確認套件已安裝", exc)
 
-    def reset_tracking(self) -> None:
+    def reset_tracking(self, initial_angles=None) -> None:
         self._trail.clear()
-        self._smoothed_angles = None
+        # 從目前手臂姿勢開始平滑，避免由原點切入 follow 時目標角度瞬間跳變。
+        self._smoothed_angles = (
+            [float(a) for a in initial_angles] if initial_angles else None
+        )
         self._pose_candidate = None
         self._pose_streak = 0
 

@@ -209,8 +209,14 @@ class ArmController:
         self._specs = list(config.SERVOS)
         self._backend = create_backend(driver_mode or config.SERVO_DRIVER)
 
-        self._current_angles: List[float] = [float(s["home_angle"]) for s in self._specs]
-        self._target_angles: List[float] = [float(s["home_angle"]) for s in self._specs]
+        # 啟動姿勢使用原點姿勢，避免程式重啟時從原點跳回舵機中立直立姿勢。
+        home_pose = getattr(config, "HOME_POSE_ANGLES", None)
+        initial = [
+            float(home_pose[idx]) if home_pose else float(spec["home_angle"])
+            for idx, spec in enumerate(self._specs)
+        ]
+        self._current_angles: List[float] = list(initial)
+        self._target_angles: List[float] = list(initial)
         self._max_step_deg: float = float(config.DEFAULT_MAX_STEP_DEG)
         self._estopped: bool = False
         self._running: bool = True
@@ -220,6 +226,11 @@ class ArmController:
 
         self._thread = threading.Thread(target=self._control_loop, daemon=True)
         self._thread.start()
+
+    @property
+    def current_angles(self) -> List[float]:
+        with self._lock:
+            return list(self._current_angles)
 
     @property
     def backend_name(self) -> str:
