@@ -88,6 +88,20 @@ class CameraStream:
                 logger.info("USB 攝影機嘗試失敗: %s", exc)
         return False
 
+    def _init_usb_scan(self, preferred_index: int) -> bool:
+        """USB 攝影機重插後 index 可能改變，先試指定 index，再掃描 0~4。"""
+        candidates = [preferred_index] + [i for i in range(5) if i != preferred_index]
+        for candidate in candidates:
+            if self._init_usb(candidate):
+                if candidate != preferred_index:
+                    logger.info(
+                        "指定攝影機 index=%d 不可用，改用 index=%d",
+                        preferred_index,
+                        candidate,
+                    )
+                return True
+        return False
+
     def _init_camera(self, camera_type: str, index: int) -> None:
         if camera_type == "mock":
             self.backend_name = "mock"
@@ -96,10 +110,10 @@ class CameraStream:
             if self._init_picamera2():
                 return
         elif camera_type == "usb":
-            if self._init_usb(index):
+            if self._init_usb_scan(index):
                 return
         else:  # auto: 優先 USB (常見教學架設於上方 USB 鏡頭) 或 Picamera2
-            if self._init_usb(index) or self._init_picamera2():
+            if self._init_usb_scan(index) or self._init_picamera2():
                 return
 
         logger.warning("未偵測到實體攝影機，將使用模擬畫面 (mock)")
