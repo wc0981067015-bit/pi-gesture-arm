@@ -36,15 +36,16 @@ PWM_FREQUENCY = 50  # 標準舵機 50Hz
 SERVO_MIN_PULSE_US = 500
 SERVO_MAX_PULSE_US = 2500
 
-# GPIO 直接控制時的 BCM 腳位對照 (若擴充板未透過 PCA9685 而是直連樹莓派 GPIO)
-# 依擴充板「PWM舵机接口 1~6」對應修改為實際 BCM 腳位編號
+# GPIO 直接控制時的 BCM 腳位對照
+# 本機實測（2026-12-15）：此機械手臂不使用 PCA9685，而是 pigpio GPIO 直接控制。
+# 腳位依樹莓派舊程式 ArmPiControl(20200819) 與實機逐軸測試確認。
 GPIO_SERVO_PINS = {
-    0: 17,  # 第 1 軸: 底座旋轉 (Base)
-    1: 18,  # 第 2 軸: 肩部 (Shoulder)
-    2: 27,  # 第 3 軸: 肘部 (Elbow)
-    3: 22,  # 第 4 軸: 腕部俯仰 (Wrist Pitch)
-    4: 23,  # 第 5 軸: 腕部旋轉 (Wrist Roll)
-    5: 24,  # 第 6 軸: 夾爪 (Gripper)
+    0: 12,  # 第 1 軸: 底座旋轉 (Base)
+    1: 16,  # 第 2 軸: 肩部 (Shoulder)
+    2: 20,  # 第 3 軸: 肘部 (Elbow)
+    3: 21,  # 第 4 軸: 腕部俯仰 (Wrist Pitch)
+    4: 19,  # 第 5 軸: 腕部旋轉 (Wrist Roll)
+    5: 13,  # 第 6 軸: 夾爪 (Gripper)
 }
 
 # === 6 軸機械手臂關節定義與安全限制 ===
@@ -83,7 +84,7 @@ SERVOS = [
         "name": "腕部俯仰 (Wrist Pitch)",
         "min_angle": 15.0,
         "max_angle": 165.0,
-        "home_angle": 90.0,
+        "home_angle": 91.8,  # 對應舊程式初始脈寬 1520us
         "invert": False,
     },
     {
@@ -92,7 +93,7 @@ SERVOS = [
         "name": "腕部旋轉 (Wrist Roll)",
         "min_angle": 10.0,
         "max_angle": 170.0,
-        "home_angle": 90.0,
+        "home_angle": 88.2,  # 對應舊程式初始脈寬 1480us
         "invert": False,
     },
     {
@@ -101,7 +102,7 @@ SERVOS = [
         "name": "夾爪開合 (Gripper)",
         "min_angle": 25.0,   # 張開角度 (依實際夾爪機構調整)
         "max_angle": 135.0,  # 閉合角度 (勿過度閉合以免堵轉過熱)
-        "home_angle": 50.0,
+        "home_angle": 90.0,  # 對應舊程式初始脈寬 1500us
         "invert": False,
     },
 ]
@@ -116,6 +117,18 @@ HAND_TRACKING_CONFIDENCE = 0.60
 
 # 即時跟隨模式平滑係數 (0.05 ~ 0.6，越小越平順但延遲略增)
 DEFAULT_EMA_ALPHA = 0.25
+
+# Follow 模式專用安全角度範圍 (min, max)，刻意比 SERVOS 的硬體上下限窄。
+# 實機曾因 follow 直接映射到硬體極限（肘部 160 度、夾爪 25 度）而頂住機構，
+# 因此 follow 只允許在 home 附近約 +/-30 度內活動；手動模式仍可使用完整範圍。
+FOLLOW_ANGLE_RANGES = [
+    (60.0, 120.0),   # 底座
+    (60.0, 120.0),   # 肩部
+    (60.0, 120.0),   # 肘部
+    (61.8, 121.8),   # 腕部俯仰 (home 91.8 +/- 30)
+    (58.2, 118.2),   # 腕部旋轉 (home 88.2 +/- 30)
+    (60.0, 120.0),   # 夾爪，避免張開/閉合到機構極限堵轉
+]
 
 # 動態揮手軌跡判定參數
 SWIPE_HISTORY_LEN = 12        # 取樣幀數視窗

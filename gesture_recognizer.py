@@ -135,33 +135,30 @@ class GestureRecognizer:
         palm_y = (wrist.y + middle_mcp.y) * 0.5
         palm_size = max(0.06, _dist(wrist, middle_mcp))
 
-        # 1. 底座旋轉 (Base): 畫面左右 X (0.15 ~ 0.85) -> min_angle ~ max_angle
-        s0 = config.SERVOS[0]
-        base_deg = _map_range(palm_x, 0.15, 0.85, s0["max_angle"], s0["min_angle"])
+        # Follow 使用 config.FOLLOW_ANGLE_RANGES 的保守範圍，不映射到硬體極限。
+        ranges = config.FOLLOW_ANGLE_RANGES
+
+        # 1. 底座旋轉 (Base): 畫面左右 X (0.15 ~ 0.85)
+        base_deg = _map_range(palm_x, 0.15, 0.85, ranges[0][1], ranges[0][0])
 
         # 2. 肩部 (Shoulder): 畫面上下 Y (0.20 ~ 0.80)
-        s1 = config.SERVOS[1]
-        shoulder_deg = _map_range(palm_y, 0.20, 0.80, s1["max_angle"], s1["min_angle"])
+        shoulder_deg = _map_range(palm_y, 0.20, 0.80, ranges[1][1], ranges[1][0])
 
         # 3. 肘部 (Elbow): 結合手掌距離(大小)與上下位置，控制手臂前後伸展
-        s2 = config.SERVOS[2]
-        elbow_deg = _map_range(palm_size, 0.10, 0.28, s2["min_angle"], s2["max_angle"])
+        elbow_deg = _map_range(palm_size, 0.10, 0.28, ranges[2][0], ranges[2][1])
 
         # 4. 腕部俯仰 (Wrist Pitch): 隨手掌高低略微補償
-        s3 = config.SERVOS[3]
-        wrist_pitch_deg = _map_range(palm_y, 0.20, 0.80, s3["min_angle"], s3["max_angle"])
+        wrist_pitch_deg = _map_range(palm_y, 0.20, 0.80, ranges[3][0], ranges[3][1])
 
         # 5. 腕部旋轉 (Wrist Roll): 計算手掌傾斜角度 (弧度 -> 角度)
-        s4 = config.SERVOS[4]
         roll_rad = math.atan2(middle_mcp.x - wrist.x, -(middle_mcp.y - wrist.y))
         roll_deg_raw = math.degrees(roll_rad)  # 約 -60 ~ +60 度
-        wrist_roll_deg = _map_range(roll_deg_raw, -50.0, 50.0, s4["min_angle"], s4["max_angle"])
+        wrist_roll_deg = _map_range(roll_deg_raw, -50.0, 50.0, ranges[4][0], ranges[4][1])
 
         # 6. 夾爪 (Gripper): 拇指與食指距離 / 掌心大小比例
-        s5 = config.SERVOS[5]
         pinch_ratio = _dist(thumb_tip, index_tip) / palm_size
-        # 比例小 (捏合) -> max_angle (閉合)；比例大 (張開) -> min_angle (張開)
-        gripper_deg = _map_range(pinch_ratio, 0.22, 0.95, s5["max_angle"], s5["min_angle"])
+        # 比例小 (捏合) -> follow 上限 (閉合)；比例大 (張開) -> follow 下限 (張開)
+        gripper_deg = _map_range(pinch_ratio, 0.22, 0.95, ranges[5][1], ranges[5][0])
 
         raw_angles = [
             base_deg,
@@ -170,6 +167,11 @@ class GestureRecognizer:
             wrist_pitch_deg,
             wrist_roll_deg,
             gripper_deg,
+        ]
+        # 最後一道防線：即使映射公式日後被修改，follow 目標也不得超出安全範圍。
+        raw_angles = [
+            max(low, min(high, angle))
+            for angle, (low, high) in zip(raw_angles, ranges)
         ]
 
         if self._smoothed_angles is None:

@@ -74,9 +74,10 @@ class VisionArmSystem:
             self.arm.nudge_servo(1, -step)
             self.arm.nudge_servo(2, +step * 0.5)
         elif cmd == "FIST":
-            self.arm.set_servo(5, config.SERVOS[5]["max_angle"])
+            # 動態手勢同樣只到 follow 安全範圍，避免夾爪閉合到機構極限堵轉。
+            self.arm.set_servo(5, config.FOLLOW_ANGLE_RANGES[5][1])
         elif cmd == "OPEN_PALM":
-            self.arm.set_servo(5, config.SERVOS[5]["min_angle"])
+            self.arm.set_servo(5, config.FOLLOW_ANGLE_RANGES[5][0])
         elif cmd == "PEACE":
             self.arm.go_home()
 
