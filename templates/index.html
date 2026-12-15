@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>樹莓派視覺動態手勢機械手臂控制台</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="conn-dot"></span>
+      <h1>視覺動態手勢機械手臂控制台</h1>
+    </div>
+    <div class="status-pills">
+      <span class="pill">驅動：<strong id="backend-name">--</strong></span>
+      <span class="pill">鏡頭：<strong id="camera-name">--</strong></span>
+      <span class="pill">FPS：<strong id="fps-val">0.0</strong></span>
+      <button class="btn-estop" id="estop-btn" onclick="toggleEstop()">緊急停止 (E-STOP)</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 左側：即時視覺串流與辨識狀態 -->
+    <section class="card video-card">
+      <div class="card-header">
+        <h2>即時視覺畫面與手勢軌跡</h2>
+        <span class="badge" id="hand-badge">偵測待機中</span>
+      </div>
+      <div class="video-wrap">
+        <img id="video-stream" src="/video_feed" alt="攝影機即時串流" />
+      </div>
+      <div class="gesture-bar">
+        <div>
+          <span class="label">目前辨識狀態：</span>
+          <strong id="gesture-text">載入中...</strong>
+        </div>
+        <div class="hint" id="mode-hint">
+          手動模式：可直接拖曳右側滑桿微調各軸角度。
+        </div>
+      </div>
+    </section>
+
+    <!-- 右側：控制模式與 6 軸操控面板 -->
+    <section class="controls-col">
+      <div class="card">
+        <h2>控制模式切換</h2>
+        <div class="mode-grid">
+          <button class="mode-btn active" data-mode="manual" onclick="setMode('manual')">
+            <span class="mode-title">手動控制</span>
+            <span class="mode-sub">網頁滑桿微調</span>
+          </button>
+          <button class="mode-btn" data-mode="follow" onclick="setMode('follow')">
+            <span class="mode-title">即時手勢跟隨</span>
+            <span class="mode-sub">掌心移動＋指尖捏合</span>
+          </button>
+          <button class="mode-btn" data-mode="dynamic" onclick="setMode('dynamic')">
+            <span class="mode-title">動態揮手指令</span>
+            <span class="mode-sub">揮手轉向＋握拳夾取</span>
+          </button>
+        </div>
+
+        <div class="quick-actions">
+          <button class="btn-action" onclick="goHome()">回到原點 (Home)</button>
+          <button class="btn-action" onclick="setGripper('open')">夾爪張開</button>
+          <button class="btn-action" onclick="setGripper('close')">夾爪閉合</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>6 軸關節角度控制</h2>
+          <span class="sub-note">含軟體安全角度限制</span>
+        </div>
+        <div id="servo-list" class="servo-list">
+          <!-- 由 app.js 動態產生 -->
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>動態平滑與速度設定</h2>
+        <div class="setting-row">
+          <label for="ema-slider">手勢濾波靈敏度 (EMA α)：<strong id="ema-val">0.25</strong></label>
+          <input type="range" id="ema-slider" min="0.05" max="0.70" step="0.05" value="0.25" onchange="updateSettings()" />
+        </div>
+        <div class="setting-row">
+          <label for="speed-slider">舵機最大步進速度 (度/週期)：<strong id="speed-val">3.5</strong></label>
+          <input type="range" id="speed-slider" min="1.0" max="10.0" step="0.5" value="3.5" onchange="updateSettings()" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

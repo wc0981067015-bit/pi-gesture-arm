@@ -1,0 +1,123 @@
+"""
+樹莓派視覺動態手勢控制機械手臂 - 全域設定檔
+可依實際硬體接線、伺服馬達型號與攝影機類型微調以下參數。
+"""
+
+import os
+
+# === 伺服器設定 ===
+HOST = os.environ.get("ARM_HOST", "0.0.0.0")
+PORT = int(os.environ.get("ARM_PORT", "5050"))
+
+# === 攝影機設定 ===
+# CAMERA_TYPE: "auto" (優先嘗試 Picamera2，失敗改用 USB Webcam), "usb", "picamera2", "mock"
+CAMERA_TYPE = os.environ.get("ARM_CAMERA_TYPE", "auto")
+CAMERA_INDEX = int(os.environ.get("ARM_CAMERA_INDEX", "0"))
+FRAME_WIDTH = 640
+FRAME_HEIGHT = 480
+CAMERA_FPS = 30
+FLIP_HORIZONTAL = True  # 鏡像翻轉，讓操作者的左右方向與畫面一致
+
+# === 舵機驅動設定 ===
+# SERVO_DRIVER:
+#   "auto"    -> 自動偵測 I2C PCA9685 (0x40)，若無則嘗試 GPIO，最後退回 mock 模擬模式
+#   "pca9685" -> I2C PWM 擴充板 (預設 0x40)
+#   "gpio"    -> 樹莓派 GPIO 直接輸出 PWM (支援 pigpio 或 RPi.GPIO)
+#   "mock"    -> 純軟體模擬模式 (無實體硬體時測試網頁與手勢辨識用)
+SERVO_DRIVER = os.environ.get("ARM_SERVO_DRIVER", "auto")
+
+# PCA9685 設定
+I2C_BUS = 1
+PCA9685_ADDRESS = 0x40
+PWM_FREQUENCY = 50  # 標準舵機 50Hz
+
+# 脈寬範圍 (微秒 us)，多數 MG996R / DS3218 / SG90 適用 500~2500us
+SERVO_MIN_PULSE_US = 500
+SERVO_MAX_PULSE_US = 2500
+
+# GPIO 直接控制時的 BCM 腳位對照 (若擴充板未透過 PCA9685 而是直連樹莓派 GPIO)
+# 依擴充板「PWM舵机接口 1~6」對應修改為實際 BCM 腳位編號
+GPIO_SERVO_PINS = {
+    0: 17,  # 第 1 軸: 底座旋轉 (Base)
+    1: 18,  # 第 2 軸: 肩部 (Shoulder)
+    2: 27,  # 第 3 軸: 肘部 (Elbow)
+    3: 22,  # 第 4 軸: 腕部俯仰 (Wrist Pitch)
+    4: 23,  # 第 5 軸: 腕部旋轉 (Wrist Roll)
+    5: 24,  # 第 6 軸: 夾爪 (Gripper)
+}
+
+# === 6 軸機械手臂關節定義與安全限制 ===
+# 請務必先用 probe_hardware.py 測試各軸轉動方向與極限，避免機構撞擊卡死！
+SERVOS = [
+    {
+        "id": 0,
+        "port": 1,  # 對應擴充板標示「1」
+        "name": "底座旋轉 (Base)",
+        "min_angle": 10.0,
+        "max_angle": 170.0,
+        "home_angle": 90.0,
+        "invert": False,
+    },
+    {
+        "id": 1,
+        "port": 2,  # 對應擴充板標示「2」
+        "name": "肩部關節 (Shoulder)",
+        "min_angle": 25.0,
+        "max_angle": 155.0,
+        "home_angle": 90.0,
+        "invert": False,
+    },
+    {
+        "id": 2,
+        "port": 3,  # 對應擴充板標示「3」
+        "name": "肘部關節 (Elbow)",
+        "min_angle": 20.0,
+        "max_angle": 160.0,
+        "home_angle": 90.0,
+        "invert": False,
+    },
+    {
+        "id": 3,
+        "port": 4,  # 對應擴充板標示「4」
+        "name": "腕部俯仰 (Wrist Pitch)",
+        "min_angle": 15.0,
+        "max_angle": 165.0,
+        "home_angle": 90.0,
+        "invert": False,
+    },
+    {
+        "id": 4,
+        "port": 5,  # 對應擴充板標示「5」
+        "name": "腕部旋轉 (Wrist Roll)",
+        "min_angle": 10.0,
+        "max_angle": 170.0,
+        "home_angle": 90.0,
+        "invert": False,
+    },
+    {
+        "id": 5,
+        "port": 6,  # 對應擴充板標示「6」
+        "name": "夾爪開合 (Gripper)",
+        "min_angle": 25.0,   # 張開角度 (依實際夾爪機構調整)
+        "max_angle": 135.0,  # 閉合角度 (勿過度閉合以免堵轉過熱)
+        "home_angle": 50.0,
+        "invert": False,
+    },
+]
+
+# 平滑移動限制：每次更新最大變化角度 (度/步) 與更新週期 (秒)
+CONTROL_LOOP_INTERVAL = 0.03  # 約 33 Hz
+DEFAULT_MAX_STEP_DEG = 3.5    # 防止舵機瞬間高速甩動
+
+# === 視覺手勢控制參數 ===
+HAND_DETECTION_CONFIDENCE = 0.65
+HAND_TRACKING_CONFIDENCE = 0.60
+
+# 即時跟隨模式平滑係數 (0.05 ~ 0.6，越小越平順但延遲略增)
+DEFAULT_EMA_ALPHA = 0.25
+
+# 動態揮手軌跡判定參數
+SWIPE_HISTORY_LEN = 12        # 取樣幀數視窗
+SWIPE_MIN_DISPLACEMENT = 0.16 # 畫面比例位移門檻 (0.16 = 16% 畫面寬/高)
+SWIPE_COOLDOWN_SEC = 0.8      # 動態手勢觸發冷卻時間 (秒)
+SWIPE_STEP_DEG = 18.0         # 每次揮手觸發的角度變化量
