@@ -58,5 +58,5 @@ def test_follow_extremes_stay_inside_safe_ranges():
 
 
 def test_gpio_pins_and_home_match_measured_hardware():
-    assert [config.GPIO_SERVO_PINS[i] for i in range(6)] == [12, 16, 20, 21, 19, 13]
-    assert [s["home_angle"] for s in config.SERVOS] == [90.0, 90.0, 90.0, 91.8, 88.2, 90.0]
+    assert [config.GPIO_SERVO_PINS[i] for i in range(6)] == [13, 19, 21, 20, 16, 12]
+    assert [s["home_angle"] for s in config.SERVOS] == [90.0, 88.2, 91.8, 90.0, 90.0, 90.0]
