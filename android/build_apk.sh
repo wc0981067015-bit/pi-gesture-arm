@@ -16,7 +16,7 @@ mkdir -p "$WORK/res" "$WORK/classes" "$WORK/dex"
   --min-sdk-version 26 --target-sdk-version 34 \
   --version-code 1 --version-name 1.0.0 \
   "$WORK/res.zip"
-javac -source 17 -target 17 -cp "$ANDROID_JAR" -d "$WORK/classes" \
+javac -encoding UTF-8 -source 17 -target 17 -cp "$ANDROID_JAR" -d "$WORK/classes" \
   app/src/main/java/com/wc0981067015/pigesturearm/MainActivity.java
 "$BUILD_TOOLS/d8" --lib "$ANDROID_JAR" --min-api 26 --output "$WORK/dex" \
   $(find "$WORK/classes" -name '*.class')
