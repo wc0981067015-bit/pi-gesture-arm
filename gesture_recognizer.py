@@ -204,9 +204,11 @@ class GestureRecognizer:
         }
 
         if mode == "manual":
+            # 手動模式仍做手部辨識與畫面疊加，方便安全預覽；
+            # 但不產生 target_angles / command，因此不會驅動機械手臂。
             self._trail.clear()
-            result["gesture"] = "手動模式 (網頁滑桿控制)"
-            return result
+            self._pose_candidate = None
+            self._pose_streak = 0
 
         if not self.available or self._hands is None:
             cv2.putText(
@@ -239,7 +241,9 @@ class GestureRecognizer:
             palm_x = (lm[0].x + lm[9].x) * 0.5
             palm_y = (lm[0].y + lm[9].y) * 0.5
 
-            if mode == "follow":
+            if mode == "manual":
+                result["gesture"] = "手動模式（已偵測到手，未驅動）"
+            elif mode == "follow":
                 angles, label = self._compute_follow_angles(lm)
                 result["target_angles"] = angles
                 result["gesture"] = label
@@ -292,6 +296,8 @@ class GestureRecognizer:
             self._trail.clear()
             self._pose_candidate = None
             self._pose_streak = 0
-            result["gesture"] = "未偵測到手部"
+            result["gesture"] = (
+                "手動模式（未偵測到手）" if mode == "manual" else "未偵測到手部"
+            )
 
         return result
