@@ -8,6 +8,7 @@ import os
 # === 伺服器設定 ===
 HOST = os.environ.get("ARM_HOST", "0.0.0.0")
 PORT = int(os.environ.get("ARM_PORT", "5050"))
+ACCESS_TOKEN = os.environ.get("ARM_ACCESS_TOKEN", "")  # 網頁控制台存取碼；未設定時 app.py 會產生隨機碼
 
 # === 攝影機設定 ===
 # CAMERA_TYPE: "auto" (優先嘗試 Picamera2，失敗改用 USB Webcam), "usb", "picamera2", "mock"

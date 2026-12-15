@@ -4,13 +4,15 @@
 """
 
 import atexit
+import hmac
+import secrets
 import logging
 import threading
 import time
 from typing import Optional
 
 import cv2
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, abort, jsonify, render_template, request
 
 import config
 from camera import CameraStream
@@ -207,6 +209,21 @@ def create_app(system: Optional[VisionArmSystem] = None) -> Flask:
     app = Flask(__name__)
     sys_ctrl = system or VisionArmSystem()
     app.config["SYSTEM_CTRL"] = sys_ctrl
+    access_token = config.ACCESS_TOKEN or secrets.token_urlsafe(24)
+    if not config.ACCESS_TOKEN:
+        logger.warning("未設定 ARM_ACCESS_TOKEN，本次存取碼: %s（開啟網頁時加 ?key=此碼）", access_token)
+
+    @app.before_request
+    def _auth():
+        given = request.cookies.get("key") or request.args.get("key") or ""
+        if not hmac.compare_digest(given, access_token):
+            abort(401)
+
+    @app.after_request
+    def _remember_key(resp):
+        if request.args.get("key") == access_token:
+            resp.set_cookie("key", access_token, samesite="Lax", httponly=True)
+        return resp
 
     @app.route("/")
     def index():
@@ -284,11 +301,14 @@ def create_app(system: Optional[VisionArmSystem] = None) -> Flask:
     @app.route("/api/settings", methods=["POST"])
     def api_settings():
         data = request.get_json(silent=True) or {}
-        if "ema_alpha" in data:
-            alpha = max(0.05, min(0.8, float(data["ema_alpha"])))
-            sys_ctrl.recognizer.ema_alpha = alpha
-        if "max_step_deg" in data:
-            sys_ctrl.arm.set_max_step(float(data["max_step_deg"]))
+        try:
+            if "ema_alpha" in data:
+                alpha = max(0.05, min(0.8, float(data["ema_alpha"])))
+                sys_ctrl.recognizer.ema_alpha = alpha
+            if "max_step_deg" in data:
+                sys_ctrl.arm.set_max_step(float(data["max_step_deg"]))
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "參數須為數字"}), 400
         return jsonify(
             {
                 "ok": True,
