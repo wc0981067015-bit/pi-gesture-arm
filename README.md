@@ -98,3 +98,10 @@ http://<您的樹莓派IP>:5050
    - **比 YA（✌️）** → 機械手臂回到預設安全原點（Home）
 
 隨時可點擊右上角紅色 **「緊急停止 (E-STOP)」** 按鈕立即切斷所有舵機 PWM 輸出。
+
+## Android APK / Windows EXE
+
+- `android/`：Android 控制台 App，第一次開啟輸入樹莓派位址與存取碼，之後自動連線。
+- `windows/`：Windows 控制台啟動器，輸入位址與存取碼後以 Edge App 模式開啟控制台。
+- 存取碼只保存在裝置本機，不會寫進 APK、EXE 或 GitHub。
+- GitHub Actions 會在 `android/`、`windows/` 或 release workflow 變更時自動建置，並把 APK、EXE 與 SHA256 校驗檔發布到 GitHub Release `v1.0.0`。
