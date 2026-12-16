@@ -105,3 +105,11 @@ http://<您的樹莓派IP>:5050
 - `windows/`：Windows 控制台啟動器，輸入位址與存取碼後以 Edge App 模式開啟控制台。
 - 存取碼只保存在裝置本機，不會寫進 APK、EXE 或 GitHub。
 - GitHub Actions 會在 `android/`、`windows/` 或 release workflow 變更時自動建置，並把 APK、EXE 與 SHA256 校驗檔發布到 GitHub Release `v1.0.0`。
+
+## 六軸 IMU 傾斜操控（ESP32 + MPU6050）
+
+- 發送端：`esp32_imu/esp32_imu.ino`（LOLIN32 + GY-521/MPU6050，I2C：SDA=GPIO21、SCL=GPIO22，VCC 接 3V3）。
+- 燒錄前複製 `esp32_imu/secrets.example.h` 為 `secrets.h`，填入 Wi-Fi 與樹莓派 IP（`secrets.h` 不進 Git）。
+- 開機前保持模組水平靜止約 2 秒自動校正陀螺儀零點；之後以 Wi-Fi UDP（port 5051，約 50 Hz）傳送 `{"pitch":度,"roll":度,"gz":deg/s}`，姿態以互補濾波估計。
+- 樹莓派端 `imu_receiver.py` 接收並映射：左右傾（roll）控制底座、前後傾（pitch）控制肩部，肘部與腕部俯仰反向補償；夾爪與腕部旋轉維持網頁操作。映射沿用 follow 安全範圍（home 約 ±30°）、3° 死區、傾角 45° 到達邊界；封包中斷超過 0.5 秒手臂保持不動。
+- 使用：網頁控制台切到「IMU 傾斜操控」模式；`/api/status` 的 `imu` 欄位可看 pitch/roll 與在線狀態。

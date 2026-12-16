@@ -144,3 +144,11 @@ SWIPE_HISTORY_LEN = 12        # 取樣幀數視窗
 SWIPE_MIN_DISPLACEMENT = 0.16 # 畫面比例位移門檻 (0.16 = 16% 畫面寬/高)
 SWIPE_COOLDOWN_SEC = 0.8      # 動態手勢觸發冷卻時間 (秒)
 SWIPE_STEP_DEG = 18.0         # 每次揮手觸發的角度變化量
+
+# === 六軸 IMU（ESP32 + MPU6050）操控設定 ===
+# ESP32 以 Wi-Fi UDP 傳送 JSON: {"pitch": 度, "roll": 度, "gz": deg/s}
+IMU_UDP_PORT = int(os.environ.get("ARM_IMU_UDP_PORT", "5051"))
+IMU_TIMEOUT_SEC = 0.5        # 超過此時間沒收到封包視為斷線，手臂保持不動
+IMU_DEADZONE_DEG = 3.0       # 傾角死區，避免手抖造成微動
+IMU_MAX_TILT_DEG = 45.0      # 傾到此角度時關節到達安全範圍邊界
+IMU_EMA_ALPHA = 0.35         # 樹莓派端二次平滑

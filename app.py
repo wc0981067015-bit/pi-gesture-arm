@@ -17,6 +17,7 @@ from flask import Flask, Response, abort, jsonify, render_template, request
 import config
 from camera import CameraStream
 from gesture_recognizer import GestureRecognizer
+from imu_receiver import ImuReceiver, imu_to_angles
 from servo_driver import ArmController
 
 logging.basicConfig(
@@ -33,6 +34,7 @@ class VisionArmSystem:
         self.arm = ArmController()
         self.camera = CameraStream()
         self.recognizer = GestureRecognizer()
+        self.imu = ImuReceiver()
 
         self._lock = threading.Lock()
         self._mode: str = "manual"  # 預設先進入手動安全模式，確認無誤後可一鍵切換手勢控制
@@ -52,7 +54,7 @@ class VisionArmSystem:
             return self._mode
 
     def set_mode(self, new_mode: str) -> str:
-        if new_mode not in ("manual", "follow", "dynamic"):
+        if new_mode not in ("manual", "follow", "dynamic", "imu"):
             raise ValueError(f"不支援的模式: {new_mode}")
         with self._lock:
             if new_mode != self._mode:
@@ -92,6 +94,7 @@ class VisionArmSystem:
             "manual": "MODE: MANUAL",
             "follow": "MODE: HAND FOLLOW",
             "dynamic": "MODE: DYNAMIC GESTURE",
+            "imu": "MODE: IMU TILT",
         }.get(mode, mode)
 
         cv2.putText(frame, mode_label, (12, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.62, (90, 220, 255), 2)
@@ -143,6 +146,12 @@ class VisionArmSystem:
                     self.arm.set_all_targets(res["target_angles"])
                 elif current_mode == "dynamic" and res["command"] is not None:
                     self._handle_dynamic_command(res["command"])
+                elif current_mode == "imu":
+                    pitch, roll, online = self.imu.latest()
+                    if online:
+                        self.arm.set_all_targets(
+                            imu_to_angles(pitch, roll, self.arm.current_angles)
+                        )
 
             now = time.time()
             dt = max(1e-4, now - prev_time)
@@ -193,7 +202,17 @@ class VisionArmSystem:
             "camera_backend": self.camera.backend_name,
             "mediapipe_available": self.recognizer.available,
             "ema_alpha": round(self.recognizer.ema_alpha, 2),
+            "imu": self._imu_status(),
             "arm": self.arm.get_state(),
+        }
+
+    def _imu_status(self) -> dict:
+        pitch, roll, online = self.imu.latest()
+        return {
+            "online": online,
+            "pitch": round(pitch, 1) if pitch is not None else None,
+            "roll": round(roll, 1) if roll is not None else None,
+            "udp_port": self.imu.port,
         }
 
     def close(self) -> None:
@@ -203,6 +222,7 @@ class VisionArmSystem:
         if self._thread.is_alive():
             self._thread.join(timeout=1.0)
         self.camera.close()
+        self.imu.close()
         self.arm.close()
 
 

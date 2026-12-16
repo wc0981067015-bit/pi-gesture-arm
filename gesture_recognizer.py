@@ -246,6 +246,8 @@ class GestureRecognizer:
 
             if mode == "manual":
                 result["gesture"] = "手動模式（已偵測到手，未驅動）"
+            elif mode == "imu":
+                result["gesture"] = "IMU 傾斜操控中（視覺僅預覽）"
             elif mode == "follow":
                 angles, label = self._compute_follow_angles(lm)
                 result["target_angles"] = angles
@@ -299,8 +301,9 @@ class GestureRecognizer:
             self._trail.clear()
             self._pose_candidate = None
             self._pose_streak = 0
-            result["gesture"] = (
-                "手動模式（未偵測到手）" if mode == "manual" else "未偵測到手部"
-            )
+            result["gesture"] = {
+                "manual": "手動模式（未偵測到手）",
+                "imu": "IMU 傾斜操控中",
+            }.get(mode, "未偵測到手部")
 
         return result
