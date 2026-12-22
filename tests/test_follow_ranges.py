@@ -77,8 +77,8 @@ def test_follow_shoulder_range_is_asymmetric():
     # 向上（角度變小）幅度 15 度、向下（角度變大）幅度 40 度。
     low, high = config.FOLLOW_SHOULDER_RANGE
     home = config.SERVOS[1]["home_angle"]
-    assert home - low == 15.0
-    assert high - home == 40.0
+    assert abs((home - low) - 15.0) < 1e-9
+    assert abs((high - home) - 40.0) < 1e-9
     hand_up = compute(make_landmarks(0.5, 0.0))
     hand_down = compute(make_landmarks(0.5, 1.0))
     assert hand_up[1] == low
