@@ -70,11 +70,12 @@ class VisionArmSystem:
         elif cmd == "SWIPE_RIGHT":
             self.arm.nudge_servo(0, -step)
         elif cmd == "SWIPE_UP":
-            self.arm.nudge_servo(1, +step)
-            self.arm.nudge_servo(2, -step * 0.5)
-        elif cmd == "SWIPE_DOWN":
+            # 實機確認肩部角度變小才是手臂往上（2026-12-22）。
             self.arm.nudge_servo(1, -step)
             self.arm.nudge_servo(2, +step * 0.5)
+        elif cmd == "SWIPE_DOWN":
+            self.arm.nudge_servo(1, +step)
+            self.arm.nudge_servo(2, -step * 0.5)
         elif cmd == "FIST":
             # 動態手勢同樣只到 follow 安全範圍，避免夾爪閉合到機構極限堵轉。
             self.arm.set_servo(5, config.FOLLOW_ANGLE_RANGES[5][1])
