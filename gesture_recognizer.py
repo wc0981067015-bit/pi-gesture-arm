@@ -145,13 +145,14 @@ class GestureRecognizer:
         base_deg = _map_range(palm_x, 0.15, 0.85, ranges[0][1], ranges[0][0])
 
         # 2. 肩部 (Shoulder): 畫面上下 Y (0.20 ~ 0.80)
-        shoulder_deg = _map_range(palm_y, 0.20, 0.80, ranges[1][1], ranges[1][0])
+        # 實機確認肩部角度變小才是手臂往上，故手往上（palm_y 變小）映射到範圍下限。
+        shoulder_deg = _map_range(palm_y, 0.20, 0.80, ranges[1][0], ranges[1][1])
 
         # 3. 肘部 (Elbow): 結合手掌距離(大小)與上下位置，控制手臂前後伸展
         elbow_deg = _map_range(palm_size, 0.10, 0.28, ranges[2][0], ranges[2][1])
 
-        # 4. 腕部俯仰 (Wrist Pitch): 隨手掌高低略微補償
-        wrist_pitch_deg = _map_range(palm_y, 0.20, 0.80, ranges[3][0], ranges[3][1])
+        # 4. 腕部俯仰 (Wrist Pitch): 與肩部反向補償，保持夾爪大致水平
+        wrist_pitch_deg = _map_range(palm_y, 0.20, 0.80, ranges[3][1], ranges[3][0])
 
         # 5. 腕部旋轉 (Wrist Roll): 計算手掌傾斜角度 (弧度 -> 角度)
         roll_rad = math.atan2(middle_mcp.x - wrist.x, -(middle_mcp.y - wrist.y))

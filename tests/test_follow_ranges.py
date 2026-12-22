@@ -62,6 +62,15 @@ def test_gpio_pins_and_home_match_measured_hardware():
     assert [s["home_angle"] for s in config.SERVOS] == [90.0, 88.2, 91.8, 90.0, 90.0, 90.0]
 
 
+def test_hand_up_moves_shoulder_up():
+    # 實機確認：肩部角度變小 = 手臂往上；手往上（palm_y 小）應給較小肩部角度，
+    # 腕部俯仰反向補償（角度變大）。
+    hand_up = compute(make_landmarks(0.5, 0.2))
+    hand_down = compute(make_landmarks(0.5, 0.8))
+    assert hand_up[1] < hand_down[1]
+    assert hand_up[3] > hand_down[3]
+
+
 def test_home_pose_matches_legacy_armpi_init():
     assert config.HOME_POSE_ANGLES == [90.0, 64.7, 22.6, 0.7, 90.0, 90.0]
     for angle, spec in zip(config.HOME_POSE_ANGLES, config.SERVOS):
