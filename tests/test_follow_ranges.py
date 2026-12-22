@@ -51,9 +51,11 @@ def test_follow_extremes_stay_inside_safe_ranges():
         make_landmarks(1.0, 1.0, palm_size=0.01, pinch=1.0),
         make_landmarks(0.5, 0.5, palm_size=0.19, pinch=0.1),
     ]
+    effective = list(config.FOLLOW_ANGLE_RANGES)
+    effective[1] = config.FOLLOW_SHOULDER_RANGE
     for lm in cases:
         angles = compute(lm)
-        for angle, (low, high) in zip(angles, config.FOLLOW_ANGLE_RANGES):
+        for angle, (low, high) in zip(angles, effective):
             assert low <= angle <= high
 
 
@@ -69,6 +71,18 @@ def test_hand_up_moves_shoulder_up():
     hand_down = compute(make_landmarks(0.5, 0.8))
     assert hand_up[1] < hand_down[1]
     assert hand_up[3] > hand_down[3]
+
+
+def test_follow_shoulder_range_is_asymmetric():
+    # 向上（角度變小）幅度 15 度、向下（角度變大）幅度 40 度。
+    low, high = config.FOLLOW_SHOULDER_RANGE
+    home = config.SERVOS[1]["home_angle"]
+    assert home - low == 15.0
+    assert high - home == 40.0
+    hand_up = compute(make_landmarks(0.5, 0.0))
+    hand_down = compute(make_landmarks(0.5, 1.0))
+    assert hand_up[1] == low
+    assert hand_down[1] == high
 
 
 def test_home_pose_matches_legacy_armpi_init():

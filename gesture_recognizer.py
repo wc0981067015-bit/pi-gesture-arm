@@ -139,7 +139,9 @@ class GestureRecognizer:
         palm_size = max(0.06, _dist(wrist, middle_mcp))
 
         # Follow 使用 config.FOLLOW_ANGLE_RANGES 的保守範圍，不映射到硬體極限。
-        ranges = config.FOLLOW_ANGLE_RANGES
+        # 肩部改用非對稱範圍：向上幅度小、向下幅度大（見 config.FOLLOW_SHOULDER_RANGE）。
+        ranges = list(config.FOLLOW_ANGLE_RANGES)
+        ranges[1] = config.FOLLOW_SHOULDER_RANGE
 
         # 1. 底座旋轉 (Base): 畫面左右 X (0.15 ~ 0.85)
         base_deg = _map_range(palm_x, 0.15, 0.85, ranges[0][1], ranges[0][0])
