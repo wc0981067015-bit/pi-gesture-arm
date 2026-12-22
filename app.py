@@ -230,19 +230,26 @@ def create_app(system: Optional[VisionArmSystem] = None) -> Flask:
     app = Flask(__name__)
     sys_ctrl = system or VisionArmSystem()
     app.config["SYSTEM_CTRL"] = sys_ctrl
-    access_token = config.ACCESS_TOKEN or secrets.token_urlsafe(24)
-    if not config.ACCESS_TOKEN:
+    # ARM_ACCESS_TOKEN=off 明確停用存取碼（僅建議在可信區網使用）；
+    # 未設定時仍產生隨機碼，避免控制台無意間裸奔。
+    auth_disabled = config.ACCESS_TOKEN.strip().lower() in ("off", "none", "disabled")
+    access_token = "" if auth_disabled else (config.ACCESS_TOKEN or secrets.token_urlsafe(24))
+    if auth_disabled:
+        logger.warning("ARM_ACCESS_TOKEN=off，網頁控制台存取碼已停用，區網內任何人都能開啟")
+    elif not config.ACCESS_TOKEN:
         logger.warning("未設定 ARM_ACCESS_TOKEN，本次存取碼: %s（開啟網頁時加 ?key=此碼）", access_token)
 
     @app.before_request
     def _auth():
+        if auth_disabled:
+            return None
         given = request.cookies.get("key") or request.args.get("key") or ""
         if not hmac.compare_digest(given, access_token):
             abort(401)
 
     @app.after_request
     def _remember_key(resp):
-        if request.args.get("key") == access_token:
+        if not auth_disabled and request.args.get("key") == access_token:
             resp.set_cookie("key", access_token, samesite="Lax", httponly=True)
         return resp
 
